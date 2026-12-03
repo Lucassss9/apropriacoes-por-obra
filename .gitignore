@@ -3,6 +3,12 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
+/target/
+/local/
+.env
+.env.*
+*.xlsx
+*.xls
 
 ### IntelliJ IDEA ###
 .idea/modules.xml
