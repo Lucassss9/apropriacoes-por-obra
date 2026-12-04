@@ -2,12 +2,11 @@ package br.com.automacao.sienge.relatorio;
 
 import com.microsoft.playwright.*;
 
-import java.util.regex.Pattern;
-
-import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import java.nio.file.Path;
+import java.util.List;
 
 public class RelatorioApropriacoes {
-    public FrameLocator abrirRelatorio(Page aba) {
+    public FrameLocator abrirRelatorio(Page aba, BrowserContext contexto) {
         FrameLocator relatorio = aba.locator("iframe[title='iFramePage']").contentFrame();
 
         Locator favoritos = aba.locator("button[aria-label='Favoritos']");
@@ -22,6 +21,7 @@ public class RelatorioApropriacoes {
         Locator impTitVlApropZerados = relatorio.locator("[id='analise.impTitVlApropZerados']");
         Locator imprimirDadosEmColunas = relatorio.locator("[id='analise.imprimirDadosEmColunasNaoMescladas']");
         Locator descricao = relatorio.locator("#nmDocumento");
+        Locator visuRelatorio = relatorio.locator("#visualizarButton");
 
         favoritos.click();
         link.click();
@@ -68,6 +68,15 @@ public class RelatorioApropriacoes {
         consDocPrev.click();
         impTitVlApropZerados.click();
         imprimirDadosEmColunas.click();
+
+        List<Download> baixados = new java.util.ArrayList<>();
+        contexto.onDownload(baixados::add);
+        visuRelatorio.click();
+        contexto.waitForCondition(() -> !baixados.isEmpty(), new BrowserContext.WaitForConditionOptions().setTimeout(60_000));
+
+        Download arquivo = baixados.getFirst();
+        Path destino = Path.of("local", arquivo.suggestedFilename());
+        arquivo.saveAs(destino);
 
         return relatorio;
     }
