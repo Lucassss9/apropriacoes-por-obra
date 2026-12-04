@@ -1,0 +1,74 @@
+package br.com.automacao.sienge.relatorio;
+
+import com.microsoft.playwright.*;
+
+import java.util.regex.Pattern;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+public class RelatorioApropriacoes {
+    public FrameLocator abrirRelatorio(Page aba) {
+        FrameLocator relatorio = aba.locator("iframe[title='iFramePage']").contentFrame();
+
+        Locator favoritos = aba.locator("button[aria-label='Favoritos']");
+        Locator link = aba.locator("a[href='#/common/page/588']");
+        Locator obraInput = relatorio.locator("#cdEmpreendView");
+        Locator undConst = relatorio.locator("[id='unidConstObraPK.cdUnidConstObra']");
+        Locator documento = relatorio.locator("[id='documentoPK.cdDocumento']");
+        Locator departamento = relatorio.locator("img[onclick*='consDepartamentoMult']");
+        Locator dataInicio = relatorio.locator("[id='analise.periodoInicio']");
+        Locator dataFim = relatorio.locator("[id='analise.periodoFim']");
+        Locator consDocPrev = relatorio.locator("[id='analise.consDocPrev']");
+        Locator impTitVlApropZerados = relatorio.locator("[id='analise.impTitVlApropZerados']");
+        Locator imprimirDadosEmColunas = relatorio.locator("[id='analise.imprimirDadosEmColunasNaoMescladas']");
+        Locator descricao = relatorio.locator("#nmDocumento");
+
+        favoritos.click();
+        link.click();
+        obraInput.fill("6037");
+        obraInput.press("Enter");
+        aba.waitForTimeout(1000);
+        undConst.fill("1");
+        aba.waitForTimeout(1000);
+        documento.fill("danf");
+        documento.press("Tab");
+
+        while (true) {
+            documento.fill("DANF");
+            documento.press("Tab");
+
+            try {
+                aba.waitForCondition(
+                        () -> "DANF".equalsIgnoreCase(descricao.inputValue().trim()),
+                        new Page.WaitForConditionOptions().setTimeout(3000)
+                );
+                break;
+            } catch (TimeoutError erro) {
+                documento.clear();
+                documento.press("Tab");
+            }
+        }
+
+        aba.waitForTimeout(1000);
+        departamento.click();
+        aba.waitForTimeout(1000);
+
+        aba.waitForCondition(() -> aba.frame("layerFormConsulta") != null);
+        Frame consulta = aba.frame("layerFormConsulta");
+        Locator departamentoObra = consulta.locator("td[reference='departamentoPK.cdDepartamento'][title='8']");
+        Locator departamentoInstall = consulta.locator("td[reference='departamentoPK.cdDepartamento'][title='27']");
+        Locator selecionarDepartamento = consulta.locator("#pbSelecionar");
+
+        departamentoObra.click();
+        departamentoInstall.click();
+        selecionarDepartamento.click();
+        aba.waitForTimeout(1000);
+        dataInicio.fill("01/01/2000");
+        dataFim.fill("31/12/2500");
+        consDocPrev.click();
+        impTitVlApropZerados.click();
+        imprimirDadosEmColunas.click();
+
+        return relatorio;
+    }
+}

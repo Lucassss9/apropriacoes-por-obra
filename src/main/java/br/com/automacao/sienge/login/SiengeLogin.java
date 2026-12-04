@@ -19,5 +19,6 @@ public class SiengeLogin {
         if (prosseguir.isVisible()) {
             prosseguir.click();
         }
+        favoritos.waitFor();
     }
 }
