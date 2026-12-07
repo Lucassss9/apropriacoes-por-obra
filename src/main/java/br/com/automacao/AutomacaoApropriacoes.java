@@ -5,11 +5,16 @@ import br.com.automacao.sienge.login.SiengeLogin;
 import br.com.automacao.sienge.relatorio.RelatorioApropriacoes;
 import com.microsoft.playwright.*;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 public class AutomacaoApropriacoes {
     public void executar() {
+        limparRelatorios();
+
         String url = System.getenv("SIENGE_URL");
 
         PerfilChrome perfilChrome = new PerfilChrome();
@@ -22,19 +27,27 @@ public class AutomacaoApropriacoes {
 
             siengeLogin.entrar(aba, url);
 
-            FrameLocator formulario = relatorioApropriacoes.abrirRelatorio(aba, contexto);
+            Path destino = relatorioApropriacoes.abrirRelatorio(aba, contexto);
 
-            List<Download> baixados = new java.util.ArrayList<>();
-            contexto.onDownload(baixados::add);
-            formulario.locator("#visualizarButton").click();
-            contexto.waitForCondition(() -> !baixados.isEmpty(), new BrowserContext.WaitForConditionOptions().setTimeout(60_000));
-
-            Download arquivo = baixados.getFirst();
-            Path destino = Path.of("local", arquivo.suggestedFilename());
-            arquivo.saveAs(destino);
             System.out.println(destino.toAbsolutePath());
 
             aba.pause();
+        }
+    }
+
+    private void limparRelatorios() {
+        Path pasta = Path.of("local");
+
+        if (Files.notExists(pasta)) {
+            return;
+        }
+
+        try (var arquivos = Files.newDirectoryStream(pasta, "apropriacoes_*.xlsx")) {
+            for (Path arquivo : arquivos) {
+                Files.deleteIfExists(arquivo);
+            }
+        } catch (IOException erro) {
+            throw new UncheckedIOException("Falha ao limpar os relatórios antigos", erro);
         }
     }
 }

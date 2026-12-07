@@ -6,8 +6,11 @@ import java.nio.file.Path;
 import java.util.List;
 
 public class RelatorioApropriacoes {
-    public FrameLocator abrirRelatorio(Page aba, BrowserContext contexto) {
+    public Path abrirRelatorio(Page aba, BrowserContext contexto) {
         FrameLocator relatorio = aba.locator("iframe[title='iFramePage']").contentFrame();
+
+        String codigoObra = "6037";
+        String nomeArquivo = "apropriacoes_" + codigoObra + ".xlsx";
 
         Locator favoritos = aba.locator("button[aria-label='Favoritos']");
         Locator link = aba.locator("a[href='#/common/page/588']");
@@ -25,7 +28,7 @@ public class RelatorioApropriacoes {
 
         favoritos.click();
         link.click();
-        obraInput.fill("6037");
+        obraInput.fill(codigoObra);
         obraInput.press("Enter");
         aba.waitForTimeout(1000);
         undConst.fill("1");
@@ -75,9 +78,9 @@ public class RelatorioApropriacoes {
         contexto.waitForCondition(() -> !baixados.isEmpty(), new BrowserContext.WaitForConditionOptions().setTimeout(60_000));
 
         Download arquivo = baixados.getFirst();
-        Path destino = Path.of("local", arquivo.suggestedFilename());
+        Path destino = Path.of("local", nomeArquivo);
         arquivo.saveAs(destino);
 
-        return relatorio;
+        return destino;
     }
 }
