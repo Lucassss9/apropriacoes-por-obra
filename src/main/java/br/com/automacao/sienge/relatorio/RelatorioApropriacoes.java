@@ -6,14 +6,17 @@ import java.nio.file.Path;
 import java.util.List;
 
 public class RelatorioApropriacoes {
-    public Path abrirRelatorio(Page aba, BrowserContext contexto) {
-        FrameLocator relatorio = aba.locator("iframe[title='iFramePage']").contentFrame();
-
-        String codigoObra = "6037";
-        String nomeArquivo = "apropriacoes_" + codigoObra + ".xlsx";
-
+    public FrameLocator abrirRelatorio(Page aba) {
         Locator favoritos = aba.locator("button[aria-label='Favoritos']");
         Locator link = aba.locator("a[href='#/common/page/588']");
+        favoritos.click();
+        link.click();
+        return aba.locator("iframe[title='iFramePage']").contentFrame();
+    }
+
+    public Path baixaDaObra(Page aba, BrowserContext contexto, FrameLocator relatorio, String codigoObra) {
+        String nomeArquivo = "apropriacoes_" + codigoObra + ".xlsx";
+
         Locator obraInput = relatorio.locator("#cdEmpreendView");
         Locator undConst = relatorio.locator("[id='unidConstObraPK.cdUnidConstObra']");
         Locator documento = relatorio.locator("[id='documentoPK.cdDocumento']");
@@ -26,8 +29,6 @@ public class RelatorioApropriacoes {
         Locator descricao = relatorio.locator("#nmDocumento");
         Locator visuRelatorio = relatorio.locator("#visualizarButton");
 
-        favoritos.click();
-        link.click();
         obraInput.fill(codigoObra);
         obraInput.press("Enter");
         aba.waitForTimeout(1000);
@@ -74,12 +75,14 @@ public class RelatorioApropriacoes {
 
         List<Download> baixados = new java.util.ArrayList<>();
         contexto.onDownload(baixados::add);
-        visuRelatorio.click();
+        Page janelaRelatorio = aba.waitForPopup(visuRelatorio::click);
+
         contexto.waitForCondition(() -> !baixados.isEmpty(), new BrowserContext.WaitForConditionOptions().setTimeout(60_000));
 
         Download arquivo = baixados.getFirst();
         Path destino = Path.of("local", nomeArquivo);
         arquivo.saveAs(destino);
+        janelaRelatorio.close();
 
         return destino;
     }

@@ -16,6 +16,7 @@ public class AutomacaoApropriacoes {
         limparRelatorios();
 
         String url = System.getenv("SIENGE_URL");
+        String[] codigoObra = System.getenv("CODIGO_OBRAS").split(",");
 
         PerfilChrome perfilChrome = new PerfilChrome();
         SiengeLogin siengeLogin = new SiengeLogin();
@@ -27,9 +28,11 @@ public class AutomacaoApropriacoes {
 
             siengeLogin.entrar(aba, url);
 
-            Path destino = relatorioApropriacoes.abrirRelatorio(aba, contexto);
+            FrameLocator formulario = relatorioApropriacoes.abrirRelatorio(aba);
 
-            System.out.println(destino.toAbsolutePath());
+            for(String codigos : codigoObra){
+                relatorioApropriacoes.baixaDaObra(aba, contexto, formulario, codigos);
+            }
 
             aba.pause();
         }
