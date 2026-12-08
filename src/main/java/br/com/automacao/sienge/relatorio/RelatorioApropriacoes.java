@@ -4,6 +4,7 @@ import com.microsoft.playwright.*;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class RelatorioApropriacoes {
     public FrameLocator abrirRelatorio(Page aba) {
@@ -21,6 +22,7 @@ public class RelatorioApropriacoes {
         Locator undConst = relatorio.locator("[id='unidConstObraPK.cdUnidConstObra']");
         Locator documento = relatorio.locator("[id='documentoPK.cdDocumento']");
         Locator departamento = relatorio.locator("img[onclick*='consDepartamentoMult']");
+        Locator nmDepartamento = relatorio.locator("[id='nmDepartamento']");
         Locator dataInicio = relatorio.locator("[id='analise.periodoInicio']");
         Locator dataFim = relatorio.locator("[id='analise.periodoFim']");
         Locator consDocPrev = relatorio.locator("[id='analise.consDocPrev']");
@@ -32,10 +34,11 @@ public class RelatorioApropriacoes {
         obraInput.fill(codigoObra);
         obraInput.press("Enter");
         aba.waitForTimeout(1000);
-        undConst.fill("1");
-        aba.waitForTimeout(1000);
-        documento.fill("danf");
-        documento.press("Tab");
+
+        if (!undConst.inputValue().equals("1")) {
+            undConst.fill("1");
+            aba.waitForTimeout(500);
+        }
 
         while (true) {
             documento.fill("DANF");
@@ -53,37 +56,50 @@ public class RelatorioApropriacoes {
             }
         }
 
-        aba.waitForTimeout(1000);
-        departamento.click();
-        aba.waitForTimeout(1000);
+        aba.waitForTimeout(500);
 
-        aba.waitForCondition(() -> aba.frame("layerFormConsulta") != null);
-        Frame consulta = aba.frame("layerFormConsulta");
-        Locator departamentoObra = consulta.locator("td[reference='departamentoPK.cdDepartamento'][title='8']");
-        Locator departamentoInstall = consulta.locator("td[reference='departamentoPK.cdDepartamento'][title='27']");
-        Locator selecionarDepartamento = consulta.locator("#pbSelecionar");
+        if (!nmDepartamento.inputValue().equals("2 Registros selecionados")) {
+            departamento.click();
+            aba.waitForTimeout(500);
 
-        departamentoObra.click();
-        departamentoInstall.click();
-        selecionarDepartamento.click();
-        aba.waitForTimeout(1000);
+            aba.waitForCondition(() -> aba.frame("layerFormConsulta") != null);
+
+            Frame consulta = aba.frame("layerFormConsulta");
+            Locator departamentoObra = consulta.locator("td[reference='departamentoPK.cdDepartamento'][title='8']");
+            Locator departamentoInstall = consulta.locator("td[reference='departamentoPK.cdDepartamento'][title='27']");
+            Locator selecionarDepartamento = consulta.locator("#pbSelecionar");
+
+            departamentoObra.click();
+            departamentoInstall.click();
+            selecionarDepartamento.click();
+            aba.waitForTimeout(500);
+        }
         dataInicio.fill("01/01/2000");
         dataFim.fill("31/12/2500");
-        consDocPrev.click();
-        impTitVlApropZerados.click();
-        imprimirDadosEmColunas.click();
+        consDocPrev.setChecked(false);
+        impTitVlApropZerados.setChecked(true);
+        imprimirDadosEmColunas.setChecked(true);
 
         List<Download> baixados = new java.util.ArrayList<>();
-        contexto.onDownload(baixados::add);
+        Consumer<Download> ouvinte = baixados::add;
+        contexto.onDownload(ouvinte);
         Page janelaRelatorio = aba.waitForPopup(visuRelatorio::click);
 
-        contexto.waitForCondition(() -> !baixados.isEmpty(), new BrowserContext.WaitForConditionOptions().setTimeout(60_000));
+        try {
+            contexto.waitForCondition(() -> !baixados.isEmpty(),
+                    new BrowserContext.WaitForConditionOptions().setTimeout(60_000));
 
-        Download arquivo = baixados.getFirst();
-        Path destino = Path.of("local", nomeArquivo);
-        arquivo.saveAs(destino);
-        janelaRelatorio.close();
+            Download arquivo = baixados.getFirst();
+            Path destino = Path.of("local", nomeArquivo);
+            arquivo.saveAs(destino);
 
-        return destino;
+            return destino;
+        } finally {
+            contexto.offDownload(ouvinte);
+
+            if (!janelaRelatorio.isClosed()) {
+                janelaRelatorio.close();
+            }
+        }
     }
 }
