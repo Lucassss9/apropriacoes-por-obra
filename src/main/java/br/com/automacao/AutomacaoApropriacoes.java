@@ -1,6 +1,7 @@
 package br.com.automacao;
 
 import br.com.automacao.cfobras.login.CFObrasLogin;
+import br.com.automacao.cfobras.relatorio.ImportacaoCFObras;
 import br.com.automacao.excel.TratadorRelatorioExcel;
 import br.com.automacao.navegador.PerfilChrome;
 import br.com.automacao.sienge.login.SiengeLogin;
@@ -25,6 +26,7 @@ public class AutomacaoApropriacoes {
         SiengeLogin siengeLogin = new SiengeLogin();
         CFObrasLogin cfObrasLogin = new CFObrasLogin();
         RelatorioApropriacoes relatorioApropriacoes = new RelatorioApropriacoes();
+        ImportacaoCFObras importacaoCFObras = new ImportacaoCFObras();
         TratadorRelatorioExcel tratadorRelatorioExcel = new TratadorRelatorioExcel();
 
         try (Playwright playwright = Playwright.create(); BrowserContext contexto = perfilChrome.abrir(playwright)) {
@@ -41,7 +43,8 @@ public class AutomacaoApropriacoes {
                 Files.deleteIfExists(destino);
             }
             cfObrasLogin.entrar(aba, urlCF);
-
+            aba.pause();
+            importacaoCFObras.uploadObras(aba);
             aba.pause();
         } catch (IOException e) {
             throw new RuntimeException(e);

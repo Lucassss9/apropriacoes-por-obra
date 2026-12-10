@@ -5,7 +5,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
 
 public class CFObrasLogin {
-    public void entrar (Page aba, String url) {
+    public void entrar(Page aba, String url) {
         aba.navigate(url);
 
         String email = System.getenv("CF_EMAIL_SP");
@@ -37,7 +37,7 @@ public class CFObrasLogin {
         selecionarFilial(aba);
     }
 
-    private void selecionarFilial (Page aba) {
+    private void selecionarFilial(Page aba) {
         String filial = System.getenv("CF_FILIAL");
         boolean apareceu;
 

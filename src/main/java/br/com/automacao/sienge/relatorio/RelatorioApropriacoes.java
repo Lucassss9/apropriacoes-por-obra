@@ -92,11 +92,9 @@ public class RelatorioApropriacoes {
             Download arquivo = baixados.getFirst();
             Path destino = Path.of("local", nomeArquivo);
             arquivo.saveAs(destino);
-
             return destino;
         } finally {
             contexto.offDownload(ouvinte);
-
             if (!janelaRelatorio.isClosed()) {
                 janelaRelatorio.close();
             }
