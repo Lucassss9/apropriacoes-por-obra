@@ -1,5 +1,6 @@
 package br.com.automacao;
 
+import br.com.automacao.cfobras.login.CFObrasLogin;
 import br.com.automacao.excel.TratadorRelatorioExcel;
 import br.com.automacao.navegador.PerfilChrome;
 import br.com.automacao.sienge.login.SiengeLogin;
@@ -16,19 +17,21 @@ public class AutomacaoApropriacoes {
     public void executar() {
         limparRelatoriosTratados();
 
-        String url = System.getenv("SIENGE_URL");
+        String urlSienge = System.getenv("SIENGE_URL");
+        String urlCF = System.getenv("CF_URL");
         String[] codigoObra = System.getenv("CODIGO_OBRAS").split(",");
 
         PerfilChrome perfilChrome = new PerfilChrome();
         SiengeLogin siengeLogin = new SiengeLogin();
+        CFObrasLogin cfObrasLogin = new CFObrasLogin();
         RelatorioApropriacoes relatorioApropriacoes = new RelatorioApropriacoes();
         TratadorRelatorioExcel tratadorRelatorioExcel = new TratadorRelatorioExcel();
 
         try (Playwright playwright = Playwright.create(); BrowserContext contexto = perfilChrome.abrir(playwright)) {
             Page aba = contexto.pages().getFirst();
-            aba.navigate(url);
+            aba.navigate(urlSienge);
 
-            siengeLogin.entrar(aba, url);
+            siengeLogin.entrar(aba, urlSienge);
 
             FrameLocator formulario = relatorioApropriacoes.abrirRelatorio(aba);
 
@@ -37,6 +40,8 @@ public class AutomacaoApropriacoes {
                 tratadorRelatorioExcel.tratar(destino);
                 Files.deleteIfExists(destino);
             }
+            cfObrasLogin.entrar(aba, urlCF);
+
             aba.pause();
         } catch (IOException e) {
             throw new RuntimeException(e);
