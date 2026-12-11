@@ -43,9 +43,7 @@ public class AutomacaoApropriacoes {
                 Files.deleteIfExists(destino);
             }
             cfObrasLogin.entrar(aba, urlCF);
-            aba.pause();
             importacaoCFObras.uploadObras(aba);
-            aba.pause();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
