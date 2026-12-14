@@ -40,7 +40,7 @@ public class ImportacaoCFObras {
                     Locator textoEsperado = aba.getByText(arquivo.getFileName().toString(),
                             new Page.GetByTextOptions().setExact(true));
                     try {
-                        nomeNoResumo.and(textoEsperado).waitFor(new Locator.WaitForOptions().setTimeout(15_000));
+                        nomeNoResumo.and(textoEsperado).waitFor(new Locator.WaitForOptions().setTimeout(150_000));
                     } catch (TimeoutError erro) {
                         throw new TimeoutError("Nome não correspondente." + erro);
                     }
