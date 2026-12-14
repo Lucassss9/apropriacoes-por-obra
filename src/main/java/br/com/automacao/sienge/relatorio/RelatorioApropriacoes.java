@@ -18,8 +18,12 @@ public class RelatorioApropriacoes {
     public Path baixaDaObra(Page aba, BrowserContext contexto, FrameLocator relatorio, String codigoObra) {
         String nomeArquivo = "apropriacoes_" + codigoObra + ".xlsx";
 
+        boolean confirmouObra = true;
+
         Locator obraInput = relatorio.locator("#cdEmpreendView");
         Locator undConst = relatorio.locator("[id='unidConstObraPK.cdUnidConstObra']");
+        Locator descricaoUnidade = relatorio.locator("#nmUnidConstObra");
+        Locator lupaUnidade = relatorio.locator("img[onclick*='cadUnidConstObra']");
         Locator documento = relatorio.locator("[id='documentoPK.cdDocumento']");
         Locator departamento = relatorio.locator("img[onclick*='consDepartamentoMult']");
         Locator nmDepartamento = relatorio.locator("[id='nmDepartamento']");
@@ -31,13 +35,58 @@ public class RelatorioApropriacoes {
         Locator descricao = relatorio.locator("#nmDocumento");
         Locator visuRelatorio = relatorio.locator("#visualizarButton");
 
+        FrameLocator consultaUnidades = relatorio.locator("iframe#layerFormConsulta").contentFrame();
+        Locator unidadeObra = consultaUnidades.locator(
+                "tr:has(> td[title='1']):has(> td[title='Obra']) input[name='rowSelect']");
+        Locator unidadeConstrucao = consultaUnidades.locator(
+                "tr:has(> td[title='2']):has(> td:text-is('Construção')) input[name='rowSelect']");
+        Locator unidadeInstall = consultaUnidades.locator(
+                "tr:has(> td[title='60']):has(> td[title='Cury Install']) input[name='rowSelect']");
+        Locator selecionar = consultaUnidades.locator("#pbSelecionar");
+
         obraInput.fill(codigoObra);
         obraInput.press("Enter");
         aba.waitForTimeout(1000);
+        undConst.clear();
+        undConst.press("Tab");
 
-        if (!undConst.inputValue().equals("1")) {
-            undConst.fill("1");
-            aba.waitForTimeout(500);
+        if (!undConst.inputValue().equals("1") || !descricaoUnidade.inputValue().trim().equals("Obra")) {
+            int tentativa = 0;
+            confirmouObra = false;
+
+            while (tentativa < 2 && !confirmouObra){
+                if (!descricaoUnidade.inputValue().trim().equals("Obra")) {
+                    tentativa++;
+                    undConst.fill("1");
+                    undConst.press("Tab");
+                    try {
+                        aba.waitForCondition(
+                                () -> "Obra".equalsIgnoreCase(descricaoUnidade.inputValue().trim()),
+                                new Page.WaitForConditionOptions().setTimeout(3000)
+                        );
+                    } catch (TimeoutError erro) {
+                        undConst.clear();
+                        undConst.press("Tab");
+                    }
+                } else {
+                    confirmouObra = true;
+                    break;
+                }
+            }
+            if (!confirmouObra) {
+                lupaUnidade.click();
+                consultaUnidades.locator("#tabelaConsulta").waitFor();
+                boolean temUnidadeObra = unidadeObra.count() > 0;
+
+                if (temUnidadeObra) {
+                    unidadeObra.click();
+                    selecionar.click();
+                } else {
+                    unidadeConstrucao.click();
+                    unidadeInstall.click();
+                    selecionar.click();
+                }
+            }
         }
 
         while (true) {
